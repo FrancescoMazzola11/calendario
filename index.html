@@ -180,12 +180,18 @@ button:disabled:hover{border-color:var(--line)}
   </section>
 
   <div class="cols">
+    <div class="stack">
     <section class="panel">
       <h2>Mese</h2>
       <div class="grid" id="dow"></div>
       <div class="grid" id="grid"></div>
       <div class="legend" id="legend"></div>
     </section>
+    <section class="panel">
+      <h2>Riepilogo del mese per categoria</h2>
+      <div id="summary"></div>
+    </section>
+    </div>
 
     <div class="stack">
       <section class="panel">
@@ -250,10 +256,6 @@ button:disabled:hover{border-color:var(--line)}
     <div class="small" id="f3Note" style="margin-top:10px"></div>
   </section>
 
-  <section class="panel">
-    <h2>Riepilogo del mese per categoria</h2>
-    <div id="summary"></div>
-  </section>
 </div>
 
 <script>
