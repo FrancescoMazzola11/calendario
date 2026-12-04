@@ -2,8 +2,14 @@
 // Il "client secret" non serve a questa app (flusso browser) e non va mai committato.
 window.APP_CONFIG = {
   googleClientId: "255617789561-n0ia24oa4p5dc2eccec24hcgma5hd4he.apps.googleusercontent.com",
-  // Calendari di vacanze e festività: le loro caselle diventano viola.
-  // I nomi sono quelli che vedi in Google Calendar (anche rinominati); gli ID sono un'alternativa.
-  holidayCalendarNames: ["Fêtes (France)", "Casa"],
-  holidayCalendarIds: ["it.french#holiday@group.v.calendar.google.com"]
+  // Calendari aggiuntivi. "names": nomi come li vedi in Google Calendar (anche rinominati, "prefix" = basta l'inizio del nome);
+  // "ids": identificativi diretti. cat: vacanza = viola (la casella del giorno diventa viola), lavoro = rosso, riviera = arancione.
+  calendars: [
+    { cat: "vacanza", names: ["Fêtes (France)", "Casa"],
+      ids: ["it.french#holiday@group.v.calendar.google.com",
+            "fr.french#holiday@group.v.calendar.google.com",
+            "it.christian#holiday@group.v.calendar.google.com"] },
+    { cat: "lavoro", names: ["Lavoro", "Calendar"] },
+    { cat: "riviera", names: ["rivierarunclub"], prefix: true }
+  ]
 };

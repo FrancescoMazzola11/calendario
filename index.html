@@ -17,17 +17,17 @@
 /* Layout: griglia mensile a sinistra, pannello settimana + target a destra; una colonna su telefono */
 :root{
   --bg:#f6f5f3; --surface:#ffffff; --fg:#1d1b1a; --muted:#6b6663; --line:#e4e0dc;
-  --deadline:#b3261e; --palestra:#1f5f3a; --corsa:#7fa88a; --bachata:#a3268f; --viaggio:#2563b8; --evento:#d9990b; --vacanza:#7a3fd1;
+  --deadline:#b3261e; --palestra:#1f5f3a; --corsa:#7fa88a; --bachata:#a3268f; --viaggio:#2563b8; --evento:#d9990b; --vacanza:#7a3fd1; --lavoro:#d62828; --riviera:#ee7600;
   --accent:#b3261e; --today:#fff1ef;
   --font-body:'Inter',system-ui,sans-serif; --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#161413; --surface:#211e1d; --fg:#f0ece9; --muted:#a39d99; --line:#35302e;
-  --deadline:#ff6b5e; --palestra:#4fb87b; --corsa:#a6c9b0; --bachata:#e06bcf; --viaggio:#6ea3f0; --evento:#f2b63a; --vacanza:#b18cff;
+  --deadline:#ff6b5e; --palestra:#4fb87b; --corsa:#a6c9b0; --bachata:#e06bcf; --viaggio:#6ea3f0; --evento:#f2b63a; --vacanza:#b18cff; --lavoro:#ff5d5d; --riviera:#ffa04d;
   --accent:#ff6b5e; --today:#2e1f1d; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#161413; --surface:#211e1d; --fg:#f0ece9; --muted:#a39d99; --line:#35302e;
-  --deadline:#ff6b5e; --palestra:#4fb87b; --corsa:#a6c9b0; --bachata:#e06bcf; --viaggio:#6ea3f0; --evento:#f2b63a; --vacanza:#b18cff;
+  --deadline:#ff6b5e; --palestra:#4fb87b; --corsa:#a6c9b0; --bachata:#e06bcf; --viaggio:#6ea3f0; --evento:#f2b63a; --vacanza:#b18cff; --lavoro:#ff5d5d; --riviera:#ffa04d;
   --accent:#ff6b5e; --today:#2e1f1d; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.45;
@@ -152,6 +152,14 @@ button:disabled:hover{border-color:var(--line)}
 .f2-msg.f2-ok{color:var(--palestra)}
 .f2-msg.f2-bad{color:var(--deadline)}
 @media(max-width:820px){.f2-field input,.f2-field select{font-size:16px}}
+.f1-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.f1-details>summary::-webkit-details-marker{display:none}
+.f1-details>summary h2{margin:0}
+.f1-details>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+.f1-details[open]>summary::after{transform:rotate(180deg)}
+.f1-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.f1-details[open]>summary{margin-bottom:10px}
+.f1-badge{margin-left:auto;font-size:.72rem;font-weight:600;color:var(--deadline);font-variant-numeric:tabular-nums}
 </style>
 
 <div class="wrap">
@@ -173,14 +181,6 @@ button:disabled:hover{border-color:var(--line)}
     </div>
   </header>
 
-  <section class="panel" id="f1_panel">
-    <h2>Briefing della settimana</h2>
-    <div id="f1_alerts"></div>
-    <div class="small" id="f1_range" style="margin-bottom:8px"></div>
-    <div class="f1-days" id="f1_days"></div>
-    <h2 class="f1-sub f1-tg">Avanzamento target</h2>
-    <div class="f1-chips" id="f1_targets"></div>
-  </section>
 
   <div class="cols">
     <div class="stack">
@@ -259,6 +259,14 @@ button:disabled:hover{border-color:var(--line)}
     <div class="small" id="f3Note" style="margin-top:10px"></div>
   </section>
 
+  <details class="panel f1-details" id="f1_panel">
+    <summary><h2>Briefing della settimana</h2><span class="f1-badge" id="f1_badge" hidden></span></summary>
+    <div id="f1_alerts"></div>
+    <div class="small" id="f1_range" style="margin-bottom:8px"></div>
+    <div class="f1-days" id="f1_days"></div>
+    <h2 class="f1-sub f1-tg">Avanzamento target</h2>
+    <div class="f1-chips" id="f1_targets"></div>
+  </details>
 </div>
 
 <script>
@@ -270,7 +278,9 @@ const CATS = {
   corsa:{label:"Corsa", icon:"🏃", color:"var(--corsa)", order:3, dur:60},
   bachata:{label:"Bachata", icon:"💃", color:"var(--bachata)", order:4, dur:90},
   evento:{label:"Eventi da ricordare", icon:"📌", color:"var(--evento)", order:5, dur:60},
-  vacanza:{label:"Vacanze e festività", icon:"🏖️", color:"var(--vacanza)", order:6}
+  vacanza:{label:"Vacanze e festività", icon:"🏖️", color:"var(--vacanza)", order:6},
+  lavoro:{label:"Lavoro e Calendar", icon:"💼", color:"var(--lavoro)", order:7},
+  riviera:{label:"Riviera Run Club", icon:"🏅", color:"var(--riviera)", order:8}
 };
 const DEFAULT_TARGETS = {palestra:4, bachata:2, corsa:2};
 const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
@@ -363,7 +373,7 @@ function normalize(items,forceCat){
 }
 /* un evento che finisce esattamente a 00:00 non appartiene al giorno dopo */
 const spans=(e,day)=>e.startDay<=day&&day<=e.endDay&&!(e.zeroEnd&&day===e.endDay);
-function eventsOn(day){return events.concat(holEvents).filter(e=>spans(e,day))}
+function eventsOn(day){return events.concat(extraMonth).filter(e=>spans(e,day))}
 
 /* --- rendering --- */
 const $=id=>document.getElementById(id);
@@ -454,9 +464,9 @@ function renderDeadlines(){
 }
 function renderSummary(){
   const box=$("summary"); box.replaceChildren();
-  const inMonth=events.concat(holEvents).filter(e=>{const d=parse(e.startDay);return d.getMonth()===view.getMonth()&&d.getFullYear()===view.getFullYear()});
-  const groups=[["deadline"],["viaggio"],["vacanza"],["palestra","corsa","bachata"],["evento"]];
-  const names=["Deadline","Viaggi","Vacanze e festività","Sport e hobby","Eventi"];
+  const inMonth=events.concat(extraMonth).filter(e=>{const d=parse(e.startDay);return d.getMonth()===view.getMonth()&&d.getFullYear()===view.getFullYear()});
+  const groups=[["deadline"],["viaggio"],["vacanza"],["lavoro"],["riviera"],["palestra","corsa","bachata"],["evento"]];
+  const names=["Deadline","Viaggi","Vacanze e festività","Lavoro e Calendar","Riviera Run Club","Sport e hobby","Eventi"];
   groups.forEach((g,i)=>{
     const list=inMonth.filter(e=>g.includes(e.cat)).sort((a,b)=>a.startDay.localeCompare(b.startDay));
     const h=el("h2",null,names[i]+" ("+list.length+")"); h.style.marginTop=i?"16px":"0"; box.appendChild(h);
@@ -470,48 +480,53 @@ function renderLegend(){
 }
 function renderAll(){renderGrid();renderSelected();renderTargets();renderDeadlines();renderSummary();f1_render();f2_sync()}
 
-/* ===== Calendari vacanze e festività (celle viola) ===== */
-const HOL_CFG=window.APP_CONFIG||{};
-const HOL_NAMES=HOL_CFG.holidayCalendarNames||[], HOL_IDS=HOL_CFG.holidayCalendarIds||[];
-let holEvents=[], holBy={}, holUnwatch=[], holIds=null, holGen=0;
+/* ===== Calendari aggiuntivi (vacanze viola, lavoro rosso, Riviera Run Club arancione) ===== */
+const XCFG=(window.APP_CONFIG&&window.APP_CONFIG.calendars)||[];
+let extraMonth=[], extraWeek=[], xMonthBy={}, xWeekBy={}, xUnwatch=[], xCals=null, xGen=0, wkInput=null;
 const normName=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-function holNote(msg){
+function xNote(msg){
   let n=document.getElementById("holstat");
   if(!n){ const a=document.getElementById("dbstat"); if(!a||!a.parentNode) return; n=document.createElement("div"); n.id="holstat"; a.parentNode.insertBefore(n,a.nextSibling); }
   n.className="status"+(msg?" err":""); n.textContent=msg||"";
 }
-async function holResolve(){
-  if(holIds) return holIds;
-  const ids=new Set(HOL_IDS), missing=[];
-  if(HOL_NAMES.length){
-    try{
-      const r=await mcpNs.callTool(SERVER,"list_calendars",{});
-      const cals=(r.payload&&(r.payload.calendars||r.payload.items))||[];
-      for(const n of HOL_NAMES){
-        const m=cals.find(c=>[c.summaryOverride,c.summary].some(x=>x&&normName(x)===normName(n)));
-        if(m) ids.add(m.id); else missing.push(n);
-      }
-    }catch(e){ if(!(e&&(e.code==="needs_reauth"||e.code==="server_not_connected"))) missing.push(...HOL_NAMES); else return []; }
+async function xResolve(){
+  if(xCals) return xCals;
+  const out=new Map(), missing=[];
+  for(const g of XCFG) for(const id of g.ids||[]) if(!out.has(id)) out.set(id,g.cat);
+  if(XCFG.some(g=>(g.names||[]).length)){
+    let cals=null;
+    try{ const r=await mcpNs.callTool(SERVER,"list_calendars",{}); cals=(r.payload&&(r.payload.calendars||r.payload.items))||[]; }
+    catch(e){ if(e&&(e.code==="needs_reauth"||e.code==="server_not_connected")) return []; }
+    for(const g of XCFG) for(const n of g.names||[]){
+      const k=normName(n);
+      const m=cals&&cals.find(c=>[c.summaryOverride,c.summary].some(x=>{const y=normName(x);return y&&(g.prefix?y.startsWith(k):y===k)}));
+      if(m){ if(!out.has(m.id)) out.set(m.id,g.cat); } else missing.push(n);
+    }
   }
-  holNote(missing.length?"Calendario non trovato: "+missing.join(", ")+".":"");
-  return holIds=[...ids];
+  xNote(missing.length?"Calendario non trovato: "+missing.join(", ")+".":"");
+  return xCals=[...out].map(([id,cat])=>({id,cat}));
 }
-function watchHol(input){
-  holUnwatch.forEach(f=>{try{f()}catch(e){}}); holUnwatch=[]; holBy={}; holEvents=[];
-  if(!mcpNs||(!HOL_NAMES.length&&!HOL_IDS.length)) return;
-  const gen=++holGen;
-  holResolve().then(ids=>{
-    if(gen!==holGen) return;
-    ids.forEach(id=>{
-      holUnwatch.push(mcpNs.watchTool(SERVER,"list_events",Object.assign({calendarId:id},input),ev=>{
-        if(gen!==holGen||ev.type!=="data") return;
-        holBy[id]=normalize(ev.result.payload&&ev.result.payload.events,"vacanza");
-        const seen=new Set(); holEvents=[].concat(...Object.values(holBy)).filter(e=>{const k=e.title+"|"+e.startDay; if(seen.has(k)) return false; seen.add(k); return true;});
-        renderAll();
-      },{refetchInterval:300000}));
+function xMerge(by){
+  const seen=new Set();
+  return [].concat(...Object.values(by)).filter(e=>{const k=e.cat+"|"+e.title+"|"+e.startDay+"|"+e.time; if(seen.has(k)) return false; seen.add(k); return true;});
+}
+function watchExtra(monthInput){
+  xUnwatch.forEach(f=>{try{f()}catch(e){}}); xUnwatch=[]; xMonthBy={}; xWeekBy={}; extraMonth=[]; extraWeek=[];
+  if(!mcpNs||!XCFG.length) return;
+  const gen=++xGen;
+  xResolve().then(cals=>{
+    if(gen!==xGen) return;
+    const sub=(id,cat,input,by,apply)=>xUnwatch.push(mcpNs.watchTool(SERVER,"list_events",Object.assign({calendarId:id},input),ev=>{
+      if(gen!==xGen||ev.type!=="data") return;
+      by[id]=normalize(ev.result.payload&&ev.result.payload.events,cat); apply(); renderAll();
+    },{refetchInterval:300000}));
+    cals.forEach(({id,cat})=>{
+      sub(id,cat,monthInput,xMonthBy,()=>{extraMonth=xMerge(xMonthBy)});
+      if(wkInput) sub(id,cat,wkInput,xWeekBy,()=>{extraWeek=xMerge(xWeekBy)});
     });
   });
 }
+const wkAll=()=>wkEvents.concat(extraWeek);
 
 /* --- dati da Google Calendar --- */
 function setStatus(msg,err){const s=$("status");s.textContent=msg;s.className="status"+(err?" err":"")}
@@ -522,7 +537,7 @@ function watchMonth(){
   watchWeeks();
   const start=addDays(mondayOf(view),0), end=addDays(start,42);
   const input={startTime:iso(start)+"T00:00:00",endTime:iso(end)+"T00:00:00",orderBy:"startTime",pageSize:250};
-  watchHol(input);
+  watchExtra(input);
   setStatus("Leggo gli eventi…");
   unwatch=mcpNs.watchTool(SERVER,"list_events",input,ev=>{
     if(ev.type==="data"){
@@ -542,9 +557,9 @@ function watchMonth(){
     }
   },{refetchInterval:300000});
 }
-function go(delta){view=new Date(view.getFullYear(),view.getMonth()+delta,1);selected=iso(view);events=[];holEvents=[];monthState="idle";renderAll();watchMonth()}
+function go(delta){view=new Date(view.getFullYear(),view.getMonth()+delta,1);selected=iso(view);events=[];extraMonth=[];monthState="idle";renderAll();watchMonth()}
 $("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
-$("today").onclick=()=>{const n=new Date();view=new Date(n.getFullYear(),n.getMonth(),1);selected=iso(n);events=[];holEvents=[];monthState="idle";renderAll();watchMonth()};
+$("today").onclick=()=>{const n=new Date();view=new Date(n.getFullYear(),n.getMonth(),1);selected=iso(n);events=[];extraMonth=[];monthState="idle";renderAll();watchMonth()};
 
 /* ===== F3: storico 6 settimane, serie, navigazione settimana, tema ===== */
 const F3_CATS=["palestra","bachata","corsa"];
@@ -634,7 +649,7 @@ function f3_applyTheme(mode,persist){
 document.querySelectorAll("[data-f3theme]").forEach(b=>b.onclick=()=>f3_applyTheme(b.dataset.f3theme,true));
 
 /* eventi noti = mese visualizzato + finestra settimanale (senza doppioni); covered(day) = il giorno è stato caricato */
-function allEvents(){const seen=new Set(),out=[];for(const e of events.concat(wkEvents)){const k=e.id+"|"+e.startDay+"|"+e.time;if(!seen.has(k)){seen.add(k);out.push(e)}}return out}
+function allEvents(){const seen=new Set(),out=[];for(const e of events.concat(wkEvents,extraMonth,extraWeek)){const k=e.id+"|"+e.startDay+"|"+e.time;if(!seen.has(k)){seen.add(k);out.push(e)}}return out}
 function covered(day){
   const m0=mondayOf(view); if(monthState==="ok"&&day>=iso(m0)&&day<iso(addDays(m0,42))) return true;
   return wkState==="ok"&&day>=wkFrom&&day<wkTo;
@@ -727,17 +742,18 @@ function f1_render(){
     const h=el("div","f1-dh",DOW[i]); const sm=el("small",null,d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3));
     if(isT){sm.append(" · ");sm.appendChild(el("span","f1-now","oggi"))}
     h.appendChild(sm); row.appendChild(h);
-    const list=f1_sortDay(wkEvents.filter(e=>spans(e,s)),s);
+    const list=f1_sortDay(wkAll().filter(e=>spans(e,s)),s);
     const box=el("div","f1-evs");
     if(!list.length) box.appendChild(el("div","f1-free",wkState==="idle"?"Carico…":(wkState==="err"&&nodata)?"Non disponibile":"Libero"));
     const rows=list.map(e=>{const r=evRow(e,false);box.appendChild(r);return r});
-    f1_decorate(rows,list,wkEvents,s);
+    f1_decorate(rows,list,wkAll(),s);
     row.appendChild(box); days.appendChild(row);
   }
   /* alert deadline entro 7 giorni */
   const al=$("f1_alerts"); al.replaceChildren();
   const lim=iso(addDays(now,7));
   const dls=wkEvents.filter(e=>e.cat==="deadline"&&e.endDay>=today&&e.startDay<=lim).sort((a,b)=>a.startDay.localeCompare(b.startDay));
+  const bd=$("f1_badge"); if(bd){ bd.hidden=!dls.length; bd.textContent=dls.length?"⏰ "+dls.length+(dls.length===1?" scadenza":" scadenze"):""; }
   if(dls.length){
     const b=el("div","f1-banner"); b.setAttribute("role","status");
     for(const e of dls){
@@ -757,7 +773,7 @@ function f1_render(){
   }
   const sel=eventsOn(selected);
   $("selList").querySelectorAll(".f1-conf").forEach(n=>n.remove());
-  f1_decorate(Array.from($("selList").children),sel,events,selected);
+  f1_decorate(Array.from($("selList").children),sel,events.concat(extraMonth),selected);
 }
 /* UNICA richiesta settimanale per F1 e F3: lunedì di 5 settimane fa -> max(lunedì prossimo, oggi+8) */
 const WK_AUTHZ=new Set(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest","not_granted"]);
@@ -766,6 +782,7 @@ function watchWeeks(){
   const now=new Date(), mon=mondayOf(now), start=addDays(mon,-35);
   const a=iso(addDays(mon,7)), b=iso(addDays(now,8)), end=a>b?a:b;
   const input={startTime:iso(start)+"T00:00:00",endTime:end+"T00:00:00",orderBy:"startTime",pageSize:250};
+  wkInput=input;
   const key=JSON.stringify(input);
   if(wkUnwatch&&key===wkKey) return;           // già in ascolto sullo stesso intervallo
   if(wkUnwatch){wkUnwatch();wkUnwatch=null}
