@@ -329,7 +329,7 @@ async function dbInit(){
     } else if(!cached){                                                  // primo uso: porta nel database ciò che c'è già in questo browser
       dbDoc=ref; dbDirty=true; dbFlush();
     }
-  }, e=>{ clearTimeout(timer); dbNote("Database non raggiungibile ("+((e&&e.code)||"errore")+"). I dati restano in questo browser.",true); });
+  }, e=>{ clearTimeout(timer); dbNote("Database non raggiungibile ("+((e&&e.message)||(e&&e.code)||"errore")+"). I dati restano in questo browser.",true); });
 }
 let targets = Object.assign({}, DEFAULT_TARGETS), manual = {}; // manual: { "2026-11-30": {palestra:1} }
 /* unico punto di lettura dello stato persistente (target, +1, tema): richiamabile dopo un'idratazione asincrona */
@@ -488,7 +488,7 @@ function watchMonth(){
         approval_required:"Serve il tuo consenso per leggere il calendario.",
         not_in_manifest:"Hai disattivato l'accesso al calendario per questa pagina.",
         selection_required:"Hai più connettori Google Calendar: scegline uno."};
-      setStatus(msgs[c]||"Non riesco a leggere il calendario ("+c+"). Riprova tra poco.",true);
+      setStatus(msgs[c]||"Non riesco a leggere il calendario ("+c+(ev.error.message&&ev.error.message!==c?": "+ev.error.message:"")+"). Riprova tra poco.",true);
     }
   },{refetchInterval:300000});
 }
