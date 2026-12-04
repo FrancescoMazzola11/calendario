@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var CID = (window.APP_CONFIG && window.APP_CONFIG.googleClientId) || "";
-  var SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.appdata";
+  var SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/drive.appdata";
   var TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "Europe/Rome";
   var STATE_FILE = "calendario-state.json";
   var FLAG = "gcal.signedin";
@@ -92,7 +92,7 @@
     var items = [], page = null;
     for (var i = 0; i < 4; i++) {
       if (page) q.set("pageToken", page);
-      var r = await api("https://www.googleapis.com/calendar/v3/calendars/primary/events?" + q.toString());
+      var r = await api("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(input.calendarId || "primary") + "/events?" + q.toString());
       items = items.concat((r && r.items) || []);
       page = r && r.nextPageToken; if (!page) break;
     }
@@ -122,6 +122,7 @@
     },
     callTool: function (server, tool, input) {
       if (tool === "create_event") return createEvent(input).then(function (ev) { return { payload: ev, content: [] }; });
+      if (tool === "list_calendars") return api("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250").then(function (r) { return { payload: { calendars: (r && r.items) || [] }, content: [] }; });
       if (tool === "list_events") return listEvents(input).then(function (p) { return { payload: p, content: [] }; });
       return Promise.reject(err("bad_request", "Tool non supportato"));
     },
