@@ -355,9 +355,11 @@ function readState(){
   f3_applyTheme(load("cal.theme","system"),false);
 }
 
+const HIDDEN_TITLES=new Set(((window.APP_CONFIG&&window.APP_CONFIG.hiddenTitles)||[]).map(t=>String(t).toLowerCase().trim()));
 function normalize(items,forceCat){
   const out=[];
   for(const e of items||[]){
+    if(HIDDEN_TITLES.has(String(e.summary||"").toLowerCase().trim())) continue;   // eventi di disponibilità sempre presenti (Free, Busy, Away…)
     if(e.status==="cancelled") continue;
     const allDay=!!(e.start&&e.start.date);
     let startDay, endDay, time="";
