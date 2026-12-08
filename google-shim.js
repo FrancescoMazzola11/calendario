@@ -87,16 +87,19 @@
 
   /* ---------- Google Calendar (stessa forma di claude.use("mcp")) ---------- */
   function toRFC(s) { return /(Z|[+-]\d\d:\d\d)$/.test(s) ? s : new Date(s).toISOString(); }
+  var MAX_PAGES = 20;
   async function listEvents(input) {
     var q = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", maxResults: "250", timeMin: toRFC(input.startTime), timeMax: toRFC(input.endTime) });
-    var items = [], page = null;
-    for (var i = 0; i < 4; i++) {
+    var items = [], page = null, truncated = false;
+    /* tetto di sicurezza: 20 pagine da 250 = 5000 eventi (prima 4 pagine = 1000); se superato, payload.truncated = true */
+    for (var i = 0; i < MAX_PAGES; i++) {
       if (page) q.set("pageToken", page);
       var r = await api("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(input.calendarId || "primary") + "/events?" + q.toString());
       items = items.concat((r && r.items) || []);
       page = r && r.nextPageToken; if (!page) break;
+      if (i === MAX_PAGES - 1) truncated = true;
     }
-    return { events: items };
+    return truncated ? { events: items, truncated: true } : { events: items };
   }
   async function createEvent(a) {
     if (!a || !a.summary || !a.startTime || !a.endTime) throw err("bad_request", "Titolo e orari obbligatori");
