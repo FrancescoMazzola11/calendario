@@ -80,7 +80,16 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 .dl:first-of-type{border-top:0}
 .dl b{font-variant-numeric:tabular-nums;color:var(--deadline)}
-@media(prefers-reduced-motion:no-preference){.bar i{transition:width .25s}}
+@media(prefers-reduced-motion:no-preference){
+.bar i{transition:width .25s cubic-bezier(.2,0,0,1)}
+button{transition:border-color .12s ease-out,background-color .12s ease-out,transform .12s cubic-bezier(.2,0,0,1)}
+button:active:not(:disabled){transform:scale(.97)}
+.day{transition:background-color .12s ease-out,border-color .12s ease-out}
+.f4-chip,.f1-chip{transition:background-color .12s ease-out,border-color .12s ease-out}
+.f1-details>summary::after{transition:transform .2s cubic-bezier(.2,0,0,1)}
+.f1-details[open]>.f1-days,.f1-details[open]>#f1_alerts{animation:ui-rise .22s cubic-bezier(.2,0,0,1) both}
+@keyframes ui-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
 /* --- F3: storico, serie, tema --- */
 :root[data-theme="light"]{color-scheme:light}
 header .nav{flex-wrap:wrap;align-items:center}
@@ -155,7 +164,7 @@ button:disabled:hover{border-color:var(--line)}
 .f1-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
 .f1-details>summary::-webkit-details-marker{display:none}
 .f1-details>summary h2{margin:0}
-.f1-details>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+.f1-details>summary::after{content:"▾";color:var(--muted)}
 .f1-details[open]>summary::after{transform:rotate(180deg)}
 .f1-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 .f1-details[open]>summary{margin-bottom:10px}
