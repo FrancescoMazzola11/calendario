@@ -799,20 +799,23 @@ function f1_render(){
   const now=new Date(), today=iso(now), mon=mondayOf(now), sun=addDays(mon,6), nodata=!wkEvents.length;
   /* briefing */
   $("f1_range").textContent="Dal "+mon.getDate()+" "+MONTHS[mon.getMonth()].slice(0,3)+" al "+sun.getDate()+" "+MONTHS[sun.getMonth()].slice(0,3)+(wkState==="err"?(nodata?" · eventi non disponibili":" · non aggiornato"):wkState==="idle"?" · carico…":"");
-  const days=$("f1_days"); days.replaceChildren();
+  const days=$("f1_days"); days.replaceChildren(); let shown=0;
   for(let i=0;i<7;i++){
     const d=addDays(mon,i), s=iso(d), isT=s===today;
+    const list=f1_sortDay(wkAll().filter(e=>spans(e,s)),s);
+    if(!list.length&&wkState==="ok") continue;   /* mostra solo i giorni con eventi */
+    shown++;
     const row=el("div","f1-day"+(isT?" f1-today":""));
     const h=el("div","f1-dh",DOW[i]); const sm=el("small",null,d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3));
     if(isT){sm.append(" · ");sm.appendChild(el("span","f1-now","oggi"))}
     h.appendChild(sm); row.appendChild(h);
-    const list=f1_sortDay(wkAll().filter(e=>spans(e,s)),s);
     const box=el("div","f1-evs");
     if(!list.length) box.appendChild(el("div","f1-free",wkState==="idle"?"Carico…":(wkState==="err"&&nodata)?"Non disponibile":"Libero"));
     const rows=list.map(e=>{const r=evRow(e,false);box.appendChild(r);return r});
     f1_decorate(rows,list,wkAll(),s);
     row.appendChild(box); days.appendChild(row);
   }
+  if(!shown) days.appendChild(el("div","f1-free","Nessun evento questa settimana"));
   /* alert deadline entro 7 giorni */
   const al=$("f1_alerts"); al.replaceChildren();
   const lim=iso(addDays(now,7));

@@ -5,7 +5,7 @@ window.APP_CONFIG = {
   // Calendari aggiuntivi. "names": nomi come li vedi in Google Calendar (anche rinominati, "prefix" = basta l'inizio del nome);
   // "ids": identificativi diretti. cat: vacanza = viola (la casella del giorno diventa viola), lavoro = rosso, riviera = arancione.
   // Eventi nascosti: titolo esatto (maiuscole ininfluenti). Sono solo nascosti nella dashboard, non vengono cancellati da Google Calendar.
-  hiddenTitles: ["Free", "Busy", "Away"],
+  hiddenTitles: ["Free", "Busy", "Away", "Tentative"],
   calendars: [
     { cat: "vacanza", names: ["Fêtes (France)", "Casa"],
       ids: ["it.french#holiday@group.v.calendar.google.com",
