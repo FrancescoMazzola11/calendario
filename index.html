@@ -2,14 +2,15 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<title>Calendario Personale</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#b3261e">
 <style>html{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}</style>
 </head>
 <body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="config.js"></script>
 <script src="google-shim.js"></script>
-<title>Calendario Personale</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -47,6 +48,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .dow{font-size:.7rem;color:var(--muted);text-align:center;padding-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .day{min-height:62px;border:1px solid var(--line);border-radius:6px;padding:4px 5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
 .day.out{opacity:.4}
 .day.today{background:var(--today);border-color:var(--accent)}
@@ -65,14 +67,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ev:first-of-type{border-top:0}
 .ev .when{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;grid-column:2}
 .ev .t{overflow-wrap:anywhere}
-.ev .ic{grid-row:1/3;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:.9rem;color:#fff}
+.ev .ic{grid-row:1/3;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:.9rem;color:var(--surface)}
 .tag{font-size:.65rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--deadline);margin-left:6px}
 .empty{color:var(--muted);font-size:.85rem;padding:4px 0}
 .tgt{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tgt:first-of-type{border-top:0}
 .tgt .name{font-weight:600}
 .bar{grid-column:1/3;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:3px}
+.bar i{display:block;height:100%;border-radius:3px;transform-origin:0 50%;will-change:transform}
 .ctl{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .ctl button{padding:4px 9px}
 .ctl .cnt{min-width:3.2em;text-align:center;font-weight:600}
@@ -81,14 +83,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dl:first-of-type{border-top:0}
 .dl b{font-variant-numeric:tabular-nums;color:var(--deadline)}
 @media(prefers-reduced-motion:no-preference){
-.bar i{transition:width .25s cubic-bezier(.2,0,0,1)}
-button{transition:border-color .12s ease-out,background-color .12s ease-out,transform .12s cubic-bezier(.2,0,0,1)}
+button{transition:border-color .12s cubic-bezier(.2,0,0,1),background-color .12s cubic-bezier(.2,0,0,1),transform .12s cubic-bezier(.2,0,0,1)}
 button:active:not(:disabled){transform:scale(.97)}
-.day{transition:background-color .12s ease-out,border-color .12s ease-out}
-.f4-chip,.f1-chip{transition:background-color .12s ease-out,border-color .12s ease-out}
+.day{transition:background-color .12s cubic-bezier(.2,0,0,1),border-color .12s cubic-bezier(.2,0,0,1)}
+.f4-chip,.f1-chip{transition:background-color .12s cubic-bezier(.2,0,0,1),border-color .12s cubic-bezier(.2,0,0,1)}
 .f1-details>summary::after{transition:transform .2s cubic-bezier(.2,0,0,1)}
 .f1-details[open]>.f1-days,.f1-details[open]>#f1_alerts{animation:ui-rise .22s cubic-bezier(.2,0,0,1) both}
 @keyframes ui-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
 }
 /* --- F3: storico, serie, tema --- */
 :root[data-theme="light"]{color-scheme:light}
@@ -509,52 +511,71 @@ function weekCount(cat, monday, src=wkEvents, now){
   const w=f5_weekStatus(cat,monday,src,manual,now);
   return {fromCal:w.fromCal,man:w.man,done:w.done,planned:w.planned,total:w.done};
 }
-/* UI: numeri che contano verso il nuovo valore (finale subito con prefers-reduced-motion) */
+/* UI (ui-craft-pipeline + ui-animation): movimento con GSAP su transform/opacity; rispetta prefers-reduced-motion */
 const uiReduce=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const uiGo=()=>typeof window.gsap!=="undefined"&&!uiReduce();
 const uiPrev={}, uiTw={};
+/* numero che conta verso il nuovo valore */
 function countTo(node,key,to,fmt){
-  const from=uiPrev[key]; uiPrev[key]=to; fmt=fmt||(n=>String(n));
-  if(uiTw[key]){cancelAnimationFrame(uiTw[key]);delete uiTw[key]}
-  node.textContent=fmt(to);
-  if(from===undefined||from===to||uiReduce()||!window.requestAnimationFrame) return;
-  const t0=performance.now(), D=450;
-  const step=now=>{
-    const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3), v=Math.round(from+(to-from)*e);
-    node.textContent=fmt(p>=1?to:v);
-    if(p<1&&node.isConnected) uiTw[key]=requestAnimationFrame(step); else delete uiTw[key];
-  };
-  uiTw[key]=requestAnimationFrame(step);
+  fmt=fmt||(n=>String(n));
+  const from=uiPrev[key]; uiPrev[key]=to;
+  if(uiTw[key]){uiTw[key].kill(); delete uiTw[key]}
+  if(from===undefined||from===to||!uiGo()){node.textContent=fmt(to);return}
+  const o={v:from};
+  uiTw[key]=gsap.to(o,{v:to,duration:.45,ease:"power3.out",
+    onUpdate:()=>{node.textContent=fmt(Math.round(o.v))},
+    onComplete:()=>{node.textContent=fmt(to); delete uiTw[key]}});
+}
+/* barra: la larghezza finale è fissa (layout), la transizione è scaleX */
+function barTo(fill,key,pct){
+  const from=uiPrev[key]; uiPrev[key]=pct;
+  fill.style.width=pct+"%";
+  if(uiTw[key]){uiTw[key].kill(); delete uiTw[key]}
+  if(from===undefined||from===pct||!uiGo()||pct===0){fill.style.transform="";return}
+  const s0=Math.max(0,Math.min(1,from/pct));
+  uiTw[key]=gsap.fromTo(fill,{scaleX:s0},{scaleX:1,duration:.3,ease:"power2.out",onComplete:()=>{delete uiTw[key]}});
+}
+/* righe dei target: create una volta, poi aggiornate in place (i pulsanti non vengono ricreati) */
+const tgRows={};
+function buildTargetRow(k){
+  const c=CATS[k], row=el("div","tgt"), r={};
+  row.appendChild(el("div","name",c.icon+" "+c.label));
+  const ctl=el("div","ctl");
+  r.minus=el("button",null,"−"); r.minus.setAttribute("aria-label","Riduci target "+c.label);
+  r.minus.onclick=()=>{targets[k]=Math.max(0,targets[k]-1);save("cal.targets",targets);renderTargets()};
+  r.cnt=el("span","cnt"); r.cnt.setAttribute("aria-live","polite");
+  r.plus=el("button",null,"+"); r.plus.setAttribute("aria-label","Aumenta target "+c.label);
+  r.plus.onclick=()=>{targets[k]=targets[k]+1;save("cal.targets",targets);renderTargets()};
+  r.one=el("button",null,"+1 fatto"); r.one.setAttribute("aria-label","Segna una sessione di "+c.label+" svolta oggi");
+  r.one.onclick=()=>{const s=iso(new Date());manual[s]=manual[s]||{};manual[s][k]=(manual[s][k]||0)+1;save("cal.manual",manual);renderTargets()};
+  ctl.append(r.minus,r.cnt,r.plus,r.one); row.appendChild(ctl);
+  r.bar=el("div","bar f5-bar"); r.fill=document.createElement("i"); r.fill.className="f5-done";
+  r.bar.style.setProperty("--f5c",c.color); r.bar.setAttribute("role","img");
+  r.bar.appendChild(r.fill); row.appendChild(r.bar);
+  r.note=el("div","f5-pl"); r.note.hidden=true; row.appendChild(r.note);
+  r.row=row; tgRows[k]=r; return r;
 }
 function renderTargets(){
   const mon=addDays(mondayOf(new Date()),7*f3_off);
   $("weekRange").textContent="Fatte: eventi già conclusi più i tuoi +1. Pianificate: eventi non ancora finiti."+(f3_off?" Il +1 si può aggiungere solo nella settimana corrente.":"");
-  const box=$("targets"); box.replaceChildren();
+  const box=$("targets");
   for(const k of ["palestra","bachata","corsa"]){
+    const r=tgRows[k]||buildTargetRow(k); if(!r.row.parentNode) box.appendChild(r.row);
     const c=CATS[k], w=weekCount(k,mon,wkEvents), t=targets[k];
-    const row=el("div","tgt");
-    row.appendChild(el("div","name",c.icon+" "+c.label));
-    const ctl=el("div","ctl");
-    const minus=el("button",null,"−"); minus.setAttribute("aria-label","Riduci target "+c.label);
-    minus.onclick=()=>{targets[k]=Math.max(0,t-1);save("cal.targets",targets);renderTargets()};
-    const cnt=el("span","cnt"); cnt.setAttribute("aria-label",w.done+" su "+t+" fatte"); countTo(cnt,"tg-"+k+"-"+f3_off,w.done,n=>n+" / "+t+" fatte");
-    const plus=el("button",null,"+"); plus.setAttribute("aria-label","Aumenta target "+c.label);
-    plus.onclick=()=>{targets[k]=t+1;save("cal.targets",targets);renderTargets()};
-    const one=el("button",null,"+1 fatto"); one.title="Segna una sessione svolta oggi"; one.setAttribute("aria-label","Segna una sessione di "+c.label+" svolta oggi"); if(f3_off){one.disabled=true;one.title="Disponibile solo nella settimana corrente"}
-    one.onclick=()=>{const s=iso(new Date());manual[s]=manual[s]||{};manual[s][k]=(manual[s][k]||0)+1;save("cal.manual",manual);renderTargets()};
-    ctl.append(minus,cnt,plus,one);
-    row.appendChild(ctl);
-    const bar=el("div","bar f5-bar"), fill=document.createElement("i");
-    bar.style.setProperty("--f5c",c.color); fill.className="f5-done";
-    const pct=(t?Math.min(100,w.done/t*100):100), pk="bw-"+k+"-"+f3_off, p0=uiPrev[pk];
-    uiPrev[pk]=pct; fill.style.width=((p0===undefined||uiReduce())?pct:p0)+"%"; bar.appendChild(fill);
-    if(p0!==undefined&&p0!==pct&&!uiReduce()) requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=pct+"%"}));
+    const tk="tg-"+k+"-"+f3_off;
+    countTo(r.cnt,tk,w.done,n=>n+" / "+t+" fatte");
+    r.cnt.setAttribute("aria-label",w.done+" su "+t+" fatte");
+    r.minus.disabled=false; r.plus.disabled=false;
+    r.one.disabled=!!f3_off; r.one.title=f3_off?"Disponibile solo nella settimana corrente":"Segna una sessione svolta oggi";
+    const pct=t?Math.min(100,w.done/t*100):100;
+    barTo(r.fill,"bw-"+k+"-"+f3_off,pct);
     const room=Math.max(0,t-w.done), pl=Math.min(w.planned,room);
-    if(pl>0){ const pf=document.createElement("i"); pf.className="f5-plan"; pf.style.width=(pl/t*100)+"%"; bar.appendChild(pf); }
-    bar.setAttribute("role","img");
-    bar.setAttribute("aria-label",c.label+": "+w.done+" fatte, "+w.planned+" pianificate, obiettivo "+t);
-    row.appendChild(bar);
-    if(w.planned>0) row.appendChild(el("div","f5-pl","+"+w.planned+(w.planned===1?" pianificata":" pianificate")+" (tratteggio)"));
-    box.appendChild(row);
+    let pf=r.bar.querySelector(".f5-plan");
+    if(pl>0){ if(!pf){pf=document.createElement("i");pf.className="f5-plan";r.bar.appendChild(pf)} pf.style.width=(pl/t*100)+"%"; }
+    else if(pf) pf.remove();
+    r.bar.setAttribute("aria-label",c.label+": "+w.done+" fatte, "+w.planned+" pianificate, obiettivo "+t);
+    r.note.hidden=!(w.planned>0);
+    r.note.textContent="+"+w.planned+(w.planned===1?" pianificata":" pianificate")+" (tratteggio)";
   }
   f3_render(); f1_chips(); f5_render();
 }

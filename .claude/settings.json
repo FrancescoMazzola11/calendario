@@ -23,6 +23,12 @@
         "source": "github",
         "repo": "mblode/agent-skills"
       }
+    },
+    "gsap-skills": {
+      "source": {
+        "source": "github",
+        "repo": "greensock/gsap-skills"
+      }
     }
   },
   "enabledPlugins": {

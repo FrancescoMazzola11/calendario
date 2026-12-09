@@ -11,16 +11,19 @@ claude plugin install cache-tax@claude-code-mods                     # costo cac
 claude plugin marketplace add BayramAnnakov/claude-reflect
 claude plugin install claude-reflect@claude-reflect-marketplace      # /reflect: salva correzioni e preferenze
 npx skills add mblode/agent-skills -g --agent claude-code -y         # include ui-animation
+/plugin marketplace add greensock/gsap-skills                        # poi: /plugin install gsap-core, gsap-timeline (Claude Code)
 ```
 Riavviare Claude Code (o `/reload-plugins`) dopo l'installazione.
 
 Skill di design, sempre applicate a ogni UI:
 - **ui-craft-pipeline** (Designer Smash, Emil Kowalski animate, Stageshow, Impeccable, Unslop)
+- **gsap-skills** (greensock): GSAP per conteggi, barre e transizioni; solo proprietà transform e opacity; `gsap.matchMedia` o controllo di reduced-motion
 - **ui-animation** (mblode/agent-skills): molla e easing, solo `transform`/`opacity`, mai `transition: all`, animazioni interrompibili, `prefers-reduced-motion`
 
 ## Do
 - Testi dell'interfaccia in italiano; colori solo da variabili CSS, tema chiaro e scuro.
 - Numeri che cambiano: conteggio fluido (`countTo`); valore finale subito con `prefers-reduced-motion`.
+- Barre e conteggi con GSAP (CDN cdnjs gsap 3.12.5); le righe dei target si aggiornano in place, non si ricreano.
 - Movimento solo con uno scopo (feedback, causa-effetto), 120-250 ms, `cubic-bezier(.2,0,0,1)`.
 - Verificare con Playwright (clock fisso 2026-12-02) prima di ogni push; commit e push su `main` (GitHub Pages).
 - Dichiarare ogni limite noto nel messaggio finale.
