@@ -500,6 +500,22 @@ function weekCount(cat, monday, src=wkEvents, now){
   const w=f5_weekStatus(cat,monday,src,manual,now);
   return {fromCal:w.fromCal,man:w.man,done:w.done,planned:w.planned,total:w.done};
 }
+/* UI: numeri che contano verso il nuovo valore (finale subito con prefers-reduced-motion) */
+const uiReduce=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const uiPrev={}, uiTw={};
+function countTo(node,key,to,fmt){
+  const from=uiPrev[key]; uiPrev[key]=to; fmt=fmt||(n=>String(n));
+  if(uiTw[key]){cancelAnimationFrame(uiTw[key]);delete uiTw[key]}
+  node.textContent=fmt(to);
+  if(from===undefined||from===to||uiReduce()||!window.requestAnimationFrame) return;
+  const t0=performance.now(), D=450;
+  const step=now=>{
+    const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3), v=Math.round(from+(to-from)*e);
+    node.textContent=fmt(p>=1?to:v);
+    if(p<1&&node.isConnected) uiTw[key]=requestAnimationFrame(step); else delete uiTw[key];
+  };
+  uiTw[key]=requestAnimationFrame(step);
+}
 function renderTargets(){
   const mon=addDays(mondayOf(new Date()),7*f3_off);
   $("weekRange").textContent="Fatte: eventi già conclusi più i tuoi +1. Pianificate: eventi non ancora finiti."+(f3_off?" Il +1 si può aggiungere solo nella settimana corrente.":"");
@@ -511,7 +527,7 @@ function renderTargets(){
     const ctl=el("div","ctl");
     const minus=el("button",null,"−"); minus.setAttribute("aria-label","Riduci target "+c.label);
     minus.onclick=()=>{targets[k]=Math.max(0,t-1);save("cal.targets",targets);renderTargets()};
-    const cnt=el("span","cnt",w.done+" / "+t+" fatte");
+    const cnt=el("span","cnt"); cnt.setAttribute("aria-label",w.done+" su "+t+" fatte"); countTo(cnt,"tg-"+k+"-"+f3_off,w.done,n=>n+" / "+t+" fatte");
     const plus=el("button",null,"+"); plus.setAttribute("aria-label","Aumenta target "+c.label);
     plus.onclick=()=>{targets[k]=t+1;save("cal.targets",targets);renderTargets()};
     const one=el("button",null,"+1 fatto"); one.title="Segna una sessione svolta oggi"; one.setAttribute("aria-label","Segna una sessione di "+c.label+" svolta oggi"); if(f3_off){one.disabled=true;one.title="Disponibile solo nella settimana corrente"}
@@ -520,7 +536,9 @@ function renderTargets(){
     row.appendChild(ctl);
     const bar=el("div","bar f5-bar"), fill=document.createElement("i");
     bar.style.setProperty("--f5c",c.color); fill.className="f5-done";
-    fill.style.width=(t?Math.min(100,w.done/t*100):100)+"%"; bar.appendChild(fill);
+    const pct=(t?Math.min(100,w.done/t*100):100), pk="bw-"+k+"-"+f3_off, p0=uiPrev[pk];
+    uiPrev[pk]=pct; fill.style.width=((p0===undefined||uiReduce())?pct:p0)+"%"; bar.appendChild(fill);
+    if(p0!==undefined&&p0!==pct&&!uiReduce()) requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=pct+"%"}));
     const room=Math.max(0,t-w.done), pl=Math.min(w.planned,room);
     if(pl>0){ const pf=document.createElement("i"); pf.className="f5-plan"; pf.style.width=(pl/t*100)+"%"; bar.appendChild(pf); }
     bar.setAttribute("role","img");
@@ -536,12 +554,17 @@ function renderSummary(){
   const inMonth=events.concat(extraMonth).filter(e=>{const d=parse(e.startDay);return d.getMonth()===view.getMonth()&&d.getFullYear()===view.getFullYear()});
   const groups=[["deadline"],["viaggio"],["vacanza"],["lavoro"],["riviera"],["palestra","corsa","bachata"],["evento"]];
   const names=["Deadline","Viaggi","Vacanze e festività","Lavoro e Calendar","Riviera Run Club","Sport e hobby","Eventi"];
+  const vuote=[]; let first=true;
   groups.forEach((g,i)=>{
     const list=inMonth.filter(e=>g.includes(e.cat)).sort((a,b)=>a.startDay.localeCompare(b.startDay));
-    const h=el("h2",null,names[i]+" ("+list.length+")"); h.style.marginTop=i?"16px":"0"; box.appendChild(h);
-    if(!list.length) box.appendChild(el("div","empty","Niente in programma."));
+    if(!list.length){vuote.push(names[i]);return}
+    const h=el("h2"); h.style.marginTop=first?"0":"16px"; first=false;
+    const nm=el("span",null,names[i]+" ("), cn=el("span"); countTo(cn,"sum-"+names[i],list.length);
+    h.append(nm,cn,")"); box.appendChild(h);
     list.forEach(e=>box.appendChild(evRow(e,true)));
   });
+  if(!inMonth.length) box.appendChild(el("div","empty","Niente in programma questo mese."));
+  else if(vuote.length){const n=el("div","empty f-vuote","Niente per: "+vuote.join(", ")+"."); n.style.marginTop="16px"; box.appendChild(n)}
 }
 function renderLegend(){
   const l=$("legend"); l.replaceChildren();
@@ -820,7 +843,7 @@ function f1_render(){
   const al=$("f1_alerts"); al.replaceChildren();
   const lim=iso(addDays(now,7));
   const dls=wkEvents.filter(e=>e.cat==="deadline"&&e.endDay>=today&&e.startDay<=lim&&f4_live(e,now)).sort((a,b)=>a.startDay.localeCompare(b.startDay));
-  const bd=$("f1_badge"); if(bd){ bd.hidden=!dls.length; bd.textContent=dls.length?"⏰ "+dls.length+(dls.length===1?" scadenza":" scadenze"):""; }
+  const bd=$("f1_badge"); if(bd){ bd.hidden=!dls.length; if(dls.length) countTo(bd,"badge",dls.length,n=>"⏰ "+n+(n===1?" scadenza":" scadenze")); else bd.textContent=""; }
   if(dls.length){
     const b=el("div","f1-banner"); b.setAttribute("role","status");
     for(const e of dls){
